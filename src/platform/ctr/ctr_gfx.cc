@@ -572,8 +572,9 @@ void ctr_gfx_draw(SDL_Surface* gSdlSurface)
                 }
             }
         }
-    } else if (dirtyY1 >= 0) {
-        // Opt 8: Use dirty rect bounds for non-movie modes
+    } else if (dirtyY1 >= 0 && !paletteDirty) {
+        // Opt 8: Use dirty rect bounds for non-movie modes. A palette change
+        // recolors every row, so it always converts the whole surface.
         startY = dirtyY0;
         endY = dirtyY1;
         if (startY < 0) startY = 0;

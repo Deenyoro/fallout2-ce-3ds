@@ -2347,13 +2347,15 @@ static int _get_input_str2(int win, int doneKeyCode, int cancelKeyCode, char* de
     windowRefresh(win);
     renderPresent();
 #ifdef __3DS__
-    int rc = 1;
     renderPresent();
-    ctr_input_swkbd("", text, description);
-    bufferFill(windowBuffer + windowWidth * y + x, fontGetStringWidth(text), lineHeight, windowWidth, backgroundColor);
-    fontDrawText(windowBuffer + windowWidth * y + x, text, windowWidth, windowWidth, textColor);
+    // description is the caller's LOAD_SAVE_DESCRIPTION_LENGTH buffer and
+    // maxLength is LOAD_SAVE_DESCRIPTION_LENGTH - 1. Cancel keeps the old
+    // description and returns -1 like the stock input loop.
+    int rc = ctr_input_swkbd("", text, description, maxLength + 1) == 1 ? 0 : -1;
+    bufferFill(windowBuffer + windowWidth * y + x, nameWidth, lineHeight, windowWidth, backgroundColor);
+    bufferFill(windowBuffer + windowWidth * y + x, fontGetStringWidth(description), lineHeight, windowWidth, backgroundColor);
+    fontDrawText(windowBuffer + windowWidth * y + x, description, windowWidth, windowWidth, textColor);
     renderPresent();
-    rc = 0;
 #else
     beginTextInput();
 

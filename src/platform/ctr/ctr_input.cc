@@ -499,7 +499,7 @@ void swkbd_about_lookup_word(void)
     while (num_words < MAX_DICT_WORDS) {
         if (scriptGetScript(gGameDialogSpeaker->sid, &scr) != -1) {
             message_list_id = scr->index + 1;
-            for (message_id = 1000; message_id < 1100; message_id++) {
+            for (message_id = 1000; message_id < 1100 && num_words < MAX_DICT_WORDS; message_id++) {
                 str = _scr_get_msg_str(message_list_id, message_id);
 
                 if (str != NULL && compat_stricmp(str, "Error") != 0) {
@@ -513,7 +513,7 @@ void swkbd_about_lookup_word(void)
             }
         }
         message_list_id = 1;
-        for (message_id = 600 * gMapHeader.index + 1000; message_id < 600 * gMapHeader.index + 1100; message_id++) {
+        for (message_id = 600 * gMapHeader.index + 1000; message_id < 600 * gMapHeader.index + 1100 && num_words < MAX_DICT_WORDS; message_id++) {
             str = _scr_get_msg_str(message_list_id, message_id);
 
             if (str != NULL && compat_stricmp(str, "Error") != 0) {
@@ -538,14 +538,26 @@ void ctr_input_swkdb_init(void)
     swkbd_about_lookup_word();
 }
 
-int ctr_input_swkbd(const char *hintText, const char *inText, char *outText)
+// Shows the system keyboard. On "Done" copies at most outSize - 1 characters
+// into outText (always terminated) and returns 1; otherwise leaves outText
+// untouched and returns a negative value.
+int ctr_input_swkbd(const char *hintText, const char *inText, char *outText, size_t outSize)
 {
     SwkbdState swkbd;
     static SwkbdStatusData swkbdStatus;
     static SwkbdLearningData swkbdLearning;
     char mybuf[ABOUT_INPUT_MAX_SIZE];
 
-    swkbdInit(&swkbd, SWKBD_TYPE_NORMAL, 2, -1);
+    if (outText == nullptr || outSize == 0) {
+        return -2;
+    }
+
+    int maxTextLength = (int)outSize - 1;
+    if (maxTextLength > ABOUT_INPUT_MAX_SIZE - 1) {
+        maxTextLength = ABOUT_INPUT_MAX_SIZE - 1;
+    }
+
+    swkbdInit(&swkbd, SWKBD_TYPE_NORMAL, 2, maxTextLength);
     swkbdSetValidation(&swkbd, SWKBD_NOTEMPTY_NOTBLANK, 0, 0);
     swkbdSetInitialText(&swkbd, inText);
     swkbdSetHintText(&swkbd, hintText);
@@ -553,7 +565,9 @@ int ctr_input_swkbd(const char *hintText, const char *inText, char *outText)
     swkbdSetButton(&swkbd, SWKBD_BUTTON_RIGHT, "Close", false);
     swkbdSetFeatures(&swkbd,
             SWKBD_PREDICTIVE_INPUT | SWKBD_ALLOW_HOME | SWKBD_ALLOW_RESET | SWKBD_ALLOW_POWER);
-    swkbdSetDictionary(&swkbd, words, sizeof(words)/sizeof(SwkbdDictWord));
+    if (num_words > 0) {
+        swkbdSetDictionary(&swkbd, words, num_words);
+    }
 
     static bool reload = false;
     swkbdSetStatusData(&swkbd, &swkbdStatus, reload, true);
@@ -563,16 +577,12 @@ int ctr_input_swkbd(const char *hintText, const char *inText, char *outText)
     SwkbdButton button = swkbdInputText(&swkbd, mybuf, sizeof(mybuf));
 
     if (button == SWKBD_BUTTON_LEFT) {
-    strncpy(outText, mybuf, ABOUT_INPUT_MAX_SIZE - 1);
-
-    outText[ABOUT_INPUT_MAX_SIZE - 1] = '\0';
+        snprintf(outText, outSize, "%s", mybuf);
         return 1;
     } else if (button == SWKBD_BUTTON_RIGHT) {
-        outText[0] = '\0';
         return -1;
     }
 
-    outText[0] = '\0';
 #ifdef _DEBUG
     debugPrint("swkbd event: %i, %d\n", button, swkbdGetResult(&swkbd));
 #endif

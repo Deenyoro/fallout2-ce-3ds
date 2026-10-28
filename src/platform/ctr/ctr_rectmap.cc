@@ -65,6 +65,15 @@ float getSaveSlotOffset()
 
 void setIndicatorSlotNum(int count)
 {
+    // The bar can hold more indicators (INDICATOR_SLOTS_COUNT) than there are
+    // DISPLAY_GUI_INDICATOR rects; drawing past the last rect read past the array.
+    int max = (numRectsInMap != NULL) ? numRectsInMap[DISPLAY_GUI_INDICATOR] : 0;
+    if (count > max) {
+        count = max;
+    }
+    if (count < 0) {
+        count = 0;
+    }
     indicatorSlotNum = count;
 }
 
